@@ -57,7 +57,7 @@ const map = new maplibregl.Map({
  container:'map',
  style:{
   version:8,
-  projection:{type:'globe'},
+  projection:{type:'mercator'},
   sources:{
    osm:{
     type:'raster',
@@ -91,7 +91,6 @@ map.addControl(
 );
 
 map.on('load',()=>{
- map.setProjection({type:'globe'});
  document.getElementById('status').textContent=
  'Peta Malaysia berjaya dimuatkan!';
 });
