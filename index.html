@@ -3,280 +3,123 @@
 <html lang="ms">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Open World 3D</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OpenWorld3D Malaysia</title>
+
+<link href="https://unpkg.com/maplibre-gl@6.23.0/dist/maplibre-gl.css" rel="stylesheet"/>
 
 <style>
-body {
-  margin: 0;
-  overflow: hidden;
-  font-family: Arial;
-  background: #87ceeb;
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial;background:#07111e;color:white}
+#map{position:absolute;inset:0}
+#panel{
+ position:absolute;top:12px;left:12px;z-index:5;
+ background:#101d2beF;padding:13px;
+ border-radius:12px;max-width:220px;
 }
-#info {
-  position: fixed;
-  top: 12px;
-  left: 12px;
-  color: white;
-  background: #0009;
-  padding: 12px;
-  border-radius: 10px;
-  z-index: 2;
+#panel h3{margin:0 0 6px}
+#panel p{font-size:12px;color:#cbd5e1;margin:0 0 10px}
+button{
+ border:0;border-radius:8px;padding:10px;
+ background:#1769c2;color:white;
+ font-weight:bold;margin:3px 0;width:100%;
 }
-#controls {
-  position: fixed;
-  bottom: 25px;
-  left: 20px;
-  display: grid;
-  grid-template-columns: 55px 55px 55px;
-  gap: 5px;
-  z-index: 3;
+#locations{
+ position:absolute;bottom:25px;left:12px;right:12px;
+ z-index:5;display:flex;gap:7px;flex-wrap:wrap;
 }
-button {
-  width: 55px;
-  height: 55px;
-  border: 0;
-  border-radius: 14px;
-  background: #222b;
-  color: white;
-  font-size: 22px;
-  touch-action: none;
-}
-#up { grid-column: 2; }
-#left { grid-column: 1; grid-row: 2; }
-#down { grid-column: 2; grid-row: 2; }
-#right { grid-column: 3; grid-row: 2; }
+#locations button{width:auto;flex:1;min-width:90px}
 </style>
 </head>
 
 <body>
 
-<div id="info">
-  <b>OPEN WORLD 3D</b><br>
-  Prototype 0.1<br>
-  <span id="status">Loading...</span>
+<div id="map"></div>
+
+<div id="panel">
+<h3>🇲🇾 OPENWORLD 3D</h3>
+<p>Malaysia Edition | Prototype 0.3</p>
+<p id="status">Memuatkan peta Malaysia...</p>
+<button onclick="focusMalaysia()">Seluruh Malaysia</button>
 </div>
 
-<div id="controls">
-  <button id="up">▲</button>
-  <button id="left">◀</button>
-  <button id="down">▼</button>
-  <button id="right">▶</button>
+<div id="locations">
+<button onclick="focusPlace(102.5,4.5,5.5)">Semenanjung</button>
+<button onclick="focusPlace(116,5.3,5.5)">Sabah</button>
+<button onclick="focusPlace(113.5,2.5,5.5)">Sarawak</button>
 </div>
-
-<script type="importmap">
-{
-  "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
-  }
-}
-</script>
 
 <script type="module">
-import * as THREE from "three";
+import maplibregl from
+'https://unpkg.com/maplibre-gl@6.23.0/dist/maplibre-gl.mjs';
 
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x87ceeb);
-scene.fog = new THREE.Fog(0x87ceeb, 45, 150);
+const map = new maplibregl.Map({
+ container:'map',
+ style:{
+  version:8,
+  projection:{type:'globe'},
+  sources:{
+   osm:{
+    type:'raster',
+    tiles:[
+     'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
+    ],
+    tileSize:256,
+    attribution:'© OpenStreetMap contributors'
+   }
+  },
+  layers:[
+   {
+    id:'osm-map',
+    type:'raster',
+    source:'osm',
+    paint:{'raster-opacity':1}
+   }
+  ]
+ },
+ center:[109.5,4.5],
+ zoom:4.1,
+ pitch:30,
+ bearing:-10,
+ maxZoom:17,
+ minZoom:2
+});
 
-const camera = new THREE.PerspectiveCamera(
-  65, innerWidth / innerHeight, 0.1, 500
+map.addControl(
+ new maplibregl.NavigationControl(),
+ 'top-right'
 );
 
-const renderer = new THREE.WebGLRenderer({antialias:true});
-renderer.setSize(innerWidth, innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
-renderer.shadowMap.enabled = true;
-document.body.appendChild(renderer.domElement);
+map.on('load',()=>{
+ map.setProjection({type:'globe'});
+ document.getElementById('status').textContent=
+ 'Peta Malaysia berjaya dimuatkan!';
+});
 
-// Lighting
-scene.add(new THREE.HemisphereLight(0xffffff, 0x526b45, 2));
+map.on('error',(e)=>{
+ document.getElementById('status').textContent=
+ 'Ralat memuatkan peta. Periksa sambungan internet.';
+});
 
-const sun = new THREE.DirectionalLight(0xffffff, 2);
-sun.position.set(30, 50, 20);
-sun.castShadow = true;
-scene.add(sun);
-
-// Ground
-const ground = new THREE.Mesh(
-  new THREE.PlaneGeometry(300,300),
-  new THREE.MeshStandardMaterial({color:0x579447})
-);
-ground.rotation.x = -Math.PI/2;
-ground.receiveShadow = true;
-scene.add(ground);
-
-// Road
-const road = new THREE.Mesh(
-  new THREE.PlaneGeometry(12,300),
-  new THREE.MeshStandardMaterial({color:0x444444})
-);
-road.rotation.x = -Math.PI/2;
-road.position.y = 0.02;
-scene.add(road);
-
-// Road markings
-for(let z=-140; z<150; z+=12){
-  const line = new THREE.Mesh(
-    new THREE.BoxGeometry(0.25,0.04,5),
-    new THREE.MeshStandardMaterial({color:0xffffff})
-  );
-  line.position.set(0,0.05,z);
-  scene.add(line);
-}
-
-// Buildings
-for(let i=0;i<18;i++){
-  const side = i%2===0 ? -1:1;
-  const z = -100+i*12;
-  const h = 5+Math.random()*12;
-
-  const building = new THREE.Mesh(
-    new THREE.BoxGeometry(7,h,7),
-    new THREE.MeshStandardMaterial({
-      color: new THREE.Color().setHSL(
-        Math.random()*0.1+0.05,0.35,0.55
-      )
-    })
-  );
-
-  building.position.set(side*13,h/2,z);
-  building.castShadow=true;
-  building.receiveShadow=true;
-  scene.add(building);
-}
-
-// Trees
-for(let i=0;i<65;i++){
-  const x=(Math.random()-0.5)*100;
-  const z=(Math.random()-0.5)*220;
-
-  if(Math.abs(x)<9) continue;
-
-  const trunk=new THREE.Mesh(
-    new THREE.CylinderGeometry(0.3,0.4,2),
-    new THREE.MeshStandardMaterial({color:0x754323})
-  );
-  trunk.position.set(x,1,z);
-  scene.add(trunk);
-
-  const leaves=new THREE.Mesh(
-    new THREE.SphereGeometry(1.8,10,10),
-    new THREE.MeshStandardMaterial({color:0x236b32})
-  );
-  leaves.position.set(x,3,z);
-  scene.add(leaves);
-}
-
-// Player
-const player = new THREE.Group();
-
-const body = new THREE.Mesh(
-  new THREE.CapsuleGeometry(0.45,1,4,8),
-  new THREE.MeshStandardMaterial({color:0x2455cc})
-);
-body.position.y=1.1;
-body.castShadow=true;
-player.add(body);
-
-const head = new THREE.Mesh(
-  new THREE.SphereGeometry(0.3,16,16),
-  new THREE.MeshStandardMaterial({color:0xffcc99})
-);
-head.position.y=2;
-player.add(head);
-
-player.position.set(0,0,10);
-scene.add(player);
-
-// Controls
-const keys={up:false,down:false,left:false,right:false};
-
-const keyMap={
-  w:"up", ArrowUp:"up",
-  s:"down", ArrowDown:"down",
-  a:"left", ArrowLeft:"left",
-  d:"right", ArrowRight:"right"
+window.focusMalaysia=function(){
+ map.flyTo({
+  center:[109.5,4.5],
+  zoom:4.1,
+  pitch:30,
+  bearing:-10,
+  duration:1800
+ });
 };
 
-addEventListener("keydown",e=>{
-  if(keyMap[e.key]){
-    keys[keyMap[e.key]]=true;
-    e.preventDefault();
-  }
-});
+window.focusPlace=function(lng,lat,zoom){
+ map.flyTo({
+  center:[lng,lat],
+  zoom:zoom,
+  pitch:45,
+  duration:1800
+ });
+};
 
-addEventListener("keyup",e=>{
-  if(keyMap[e.key]){
-    keys[keyMap[e.key]]=false;
-  }
-});
-
-for(const name of Object.keys(keys)){
-  const button=document.getElementById(name);
-  button.addEventListener("pointerdown",e=>{
-    e.preventDefault();
-    keys[name]=true;
-  });
-  for(const event of ["pointerup","pointercancel","lostpointercapture"]){
-    button.addEventListener(event,()=>keys[name]=false);
-  }
-}
-
-// Camera
-camera.position.set(0,6,14);
-
-function animate(){
-  requestAnimationFrame(animate);
-
-  const speed=0.13;
-
-  let x=0,z=0;
-  if(keys.up) z-=1;
-  if(keys.down) z+=1;
-  if(keys.left) x-=1;
-  if(keys.right) x+=1;
-
-  const moving=Math.hypot(x,z)>0;
-
-  if(moving){
-    const length=Math.hypot(x,z);
-    x/=length;
-    z/=length;
-
-    player.position.x+=x*speed;
-    player.position.z+=z*speed;
-
-    player.rotation.y=Math.atan2(x,z)+Math.PI;
-  }
-
-  // Camera follows player
-  const target=new THREE.Vector3(
-    player.position.x,
-    5,
-    player.position.z+9
-  );
-
-  camera.position.lerp(target,0.08);
-  camera.lookAt(
-    player.position.x,
-    1.2,
-    player.position.z-2
-  );
-
-  document.getElementById("status").textContent=
-    moving?"Berjalan":"Bersedia";
-
-  renderer.render(scene,camera);
-}
-
-addEventListener("resize",()=>{
-  camera.aspect=innerWidth/innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth,innerHeight);
-});
-
-animate();
 </script>
 </body>
 </html>
